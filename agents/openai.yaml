@@ -1,0 +1,7 @@
+interface:
+  display_name: "LPT Recruiter CLI"
+  short_description: "Liepin 企业版 LPT 招聘搜索、详情与沟通工作流"
+  default_prompt: "Use $lpt-recruiter-cli to work with recruiter-side Liepin LPT search, candidate detail, jobs, and chat flows."
+
+policy:
+  allow_implicit_invocation: true
