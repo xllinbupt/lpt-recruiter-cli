@@ -9,7 +9,24 @@
     "core_terms": { "required": false, "description": "Core role terms, comma-separated" },
     "background_terms": { "required": false, "description": "Business/background terms, comma-separated" },
     "city_code": { "required": false, "description": "Optional city code, e.g. 010 for Beijing" },
+    "current_city_codes": { "required": false, "description": "Optional current city codes, comma-separated" },
+    "expect_city_codes": { "required": false, "description": "Optional expected city codes, comma-separated" },
     "workyears": { "required": false, "description": "Optional work year range, e.g. 3,5 or 3,99" },
+    "edu_levels": { "required": false, "description": "Optional education levels, comma-separated" },
+    "current_industries": { "required": false, "description": "Optional current industry codes or labels, comma-separated" },
+    "expect_industries": { "required": false, "description": "Optional expected industry codes or labels, comma-separated" },
+    "current_jobtitles": { "required": false, "description": "Optional current function/jobtitle codes or labels, comma-separated" },
+    "expect_job_titles": { "required": false, "description": "Optional expected function/jobtitle codes or labels, comma-separated" },
+    "active_status": { "required": false, "description": "Optional active status code or label" },
+    "company_name": { "required": false, "description": "Optional company name keyword" },
+    "gender": { "required": false, "description": "Optional gender, e.g. 男 or 女" },
+    "age_low": { "required": false, "description": "Optional minimum age" },
+    "age_high": { "required": false, "description": "Optional maximum age" },
+    "year_salary_low": { "required": false, "description": "Optional current/expected annual salary lower bound" },
+    "year_salary_high": { "required": false, "description": "Optional current/expected annual salary upper bound" },
+    "manage_exp": { "required": false, "description": "Optional management experience flag" },
+    "abroad_exp": { "required": false, "description": "Optional overseas work flag" },
+    "abroad_edu": { "required": false, "description": "Optional overseas education flag" },
     "salary_low_k": { "required": false, "description": "Optional expected monthly salary lower bound in K" },
     "salary_high_k": { "required": false, "description": "Optional expected monthly salary upper bound in K" },
     "preferred_terms": { "required": false, "description": "Optional comma-separated keywords for reranking, e.g. Agent,招聘,人力数字化" },
@@ -113,7 +130,24 @@ async function run(args) {
     aiBriefSearchKey: finalForm.aiBriefSearchKey || null,
     appliedFilters: {
       cityCode: args.city_code || null,
+      currentCityCodes: normalizeCommaInput(args.current_city_codes),
+      expectCityCodes: normalizeCommaInput(args.expect_city_codes),
       workyears: args.workyears || null,
+      eduLevels: normalizeCommaInput(args.edu_levels),
+      currentIndustries: normalizeCommaInput(args.current_industries),
+      expectIndustries: normalizeCommaInput(args.expect_industries),
+      currentJobtitles: normalizeCommaInput(args.current_jobtitles),
+      expectJobTitles: normalizeCommaInput(args.expect_job_titles),
+      activeStatus: args.active_status || null,
+      companyName: args.company_name || null,
+      gender: args.gender || null,
+      ageLow: normalizeNumber(args.age_low),
+      ageHigh: normalizeNumber(args.age_high),
+      yearSalaryLow: normalizeNumber(args.year_salary_low),
+      yearSalaryHigh: normalizeNumber(args.year_salary_high),
+      manageExp: normalizeBooleanLike(args.manage_exp),
+      abroadExp: normalizeBooleanLike(args.abroad_exp),
+      abroadEdu: normalizeBooleanLike(args.abroad_edu),
       salaryLowK: normalizeNumber(args.salary_low_k),
       salaryHighK: normalizeNumber(args.salary_high_k),
       preferredTerms: splitPreferredTerms(args.preferred_terms)
@@ -320,11 +354,41 @@ function normalizeKeywordInput(input) {
     .filter(Boolean);
 }
 
+function normalizeCommaInput(input) {
+  if (!input) return [];
+  if (Array.isArray(input)) return input.map((item) => String(item).trim()).filter(Boolean);
+  return String(input)
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 function shouldRunRefinedSearch(args, decodedBody) {
   return !!(
     decodedBody?.cvSearchConditionInputVo
     && decodedBody?.logForm
-    && (args.city_code || args.workyears)
+    && hasStructuredFilters(args)
+  );
+}
+
+function hasStructuredFilters(args) {
+  return !!(
+    args.city_code
+    || args.current_city_codes
+    || args.expect_city_codes
+    || args.workyears
+    || args.edu_levels
+    || args.current_industries
+    || args.expect_industries
+    || args.current_jobtitles
+    || args.expect_job_titles
+    || args.active_status
+    || args.company_name
+    || args.year_salary_low != null
+    || args.year_salary_high != null
+    || args.manage_exp != null
+    || args.abroad_exp != null
+    || args.abroad_edu != null
   );
 }
 
@@ -342,9 +406,25 @@ async function runRefinedSearch(decodedBody, args) {
       mergedCv.dq = args.city_code;
     }
 
+    applyIfPresent(mergedCv, "dqs", args.current_city_codes);
+    applyIfPresent(mergedCv, "wantDqs", args.expect_city_codes);
+
     if (args.workyears) {
       mergedCv.workyears = args.workyears;
     }
+
+    applyIfPresent(mergedCv, "eduLevels", args.edu_levels);
+    applyIfPresent(mergedCv, "industrys", args.current_industries);
+    applyIfPresent(mergedCv, "wantIndustrys", args.expect_industries);
+    applyIfPresent(mergedCv, "jobtitles", args.current_jobtitles);
+    applyIfPresent(mergedCv, "wantJobTitles", args.expect_job_titles);
+    applyIfPresent(mergedCv, "activeStatus", args.active_status);
+    applyIfPresent(mergedCv, "compName", args.company_name);
+    applyIfPresent(mergedCv, "yearSalarylow", args.year_salary_low);
+    applyIfPresent(mergedCv, "yearSalaryhigh", args.year_salary_high);
+    applyIfPresent(mergedCv, "manageExp", normalizeBooleanLike(args.manage_exp));
+    applyIfPresent(mergedCv, "abroadExp", normalizeBooleanLike(args.abroad_exp));
+    applyIfPresent(mergedCv, "abroadEdu", normalizeBooleanLike(args.abroad_edu));
 
     const body = new URLSearchParams({
       cvSearchConditionInputVo: JSON.stringify(mergedCv),
@@ -394,6 +474,12 @@ async function runRefinedSearch(decodedBody, args) {
 
 function applyLocalFilters(candidates, args) {
   const cityCode = args.city_code || "";
+  const gender = (args.gender || "").trim();
+  const activeStatus = (args.active_status || "").trim().toLowerCase();
+  const companyName = (args.company_name || "").trim().toLowerCase();
+  const eduLevels = normalizeCommaInput(args.edu_levels).map(normalizeEducationLabel);
+  const ageLow = normalizeNumber(args.age_low);
+  const ageHigh = normalizeNumber(args.age_high);
   const salaryLow = normalizeNumber(args.salary_low_k);
   const salaryHigh = normalizeNumber(args.salary_high_k);
 
@@ -401,6 +487,35 @@ function applyLocalFilters(candidates, args) {
     if (cityCode === "010" && !isBeijingCandidate(candidate)) {
       return false;
     }
+
+    if (gender && candidate.gender && candidate.gender !== gender) {
+      return false;
+    }
+
+    if (activeStatus && candidate.activeStatus && !String(candidate.activeStatus).toLowerCase().includes(activeStatus)) {
+      return false;
+    }
+
+    if (companyName) {
+      const companyText = (candidate.workExperiences || [])
+        .map((item) => item.compName || "")
+        .join(" ")
+        .toLowerCase();
+      if (!companyText.includes(companyName)) {
+        return false;
+      }
+    }
+
+    if (eduLevels.length) {
+      const degree = normalizeEducationLabel(candidate.degree);
+      if (!eduLevels.includes(degree)) {
+        return false;
+      }
+    }
+
+    const age = parseAge(candidate.age);
+    if (ageLow != null && age != null && age < ageLow) return false;
+    if (ageHigh != null && age != null && age > ageHigh) return false;
 
     if (salaryLow != null || salaryHigh != null) {
       const parsedSalary = parseSalaryRange(candidate.expectSalary);
@@ -448,6 +563,29 @@ function normalizeNumber(value) {
   return Number.isFinite(num) ? num : null;
 }
 
+function normalizeBooleanLike(value) {
+  if (value == null || value === "") return null;
+  if (typeof value === "boolean") return value ? "1" : "0";
+  const text = String(value).trim().toLowerCase();
+  if (["1", "true", "yes", "y", "on"].includes(text)) return "1";
+  if (["0", "false", "no", "n", "off"].includes(text)) return "0";
+  return value;
+}
+
+function applyIfPresent(target, key, value) {
+  if (value == null || value === "") return;
+  if (Array.isArray(value)) {
+    if (value.length) target[key] = value.join(",");
+    return;
+  }
+  const normalizedList = normalizeCommaInput(value);
+  if (normalizedList.length > 1) {
+    target[key] = normalizedList.join(",");
+    return;
+  }
+  target[key] = value;
+}
+
 function isBeijingCandidate(candidate) {
   const text = `${candidate.city || ""} ${candidate.expectCity || ""}`.toLowerCase();
   return text.includes("北京");
@@ -466,6 +604,24 @@ function parseSalaryRange(raw) {
     return { low: value, high: value };
   }
   return null;
+}
+
+function parseAge(raw) {
+  if (!raw) return null;
+  const match = String(raw).match(/(\d{2})/);
+  return match ? Number(match[1]) : null;
+}
+
+function normalizeEducationLabel(raw) {
+  const text = String(raw || "").trim().toLowerCase();
+  if (!text) return "";
+  if (text.includes("博士")) return "博士/博士后";
+  if (text.includes("硕士")) return "硕士";
+  if (text.includes("本科")) return "本科";
+  if (text.includes("大专")) return "大专";
+  if (text.includes("中专") || text.includes("中技")) return "中专/中技";
+  if (text.includes("高中")) return "高中及以下";
+  return String(raw || "").trim();
 }
 
 function buildCandidateSearchText(candidate) {
