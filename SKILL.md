@@ -1,6 +1,6 @@
 ---
 name: lpt-recruiter-cli
-description: Use when working with Liepin recruiter enterprise site `lpt.liepin.com`: reverse engineer recruiter-side APIs, search resumes, inspect candidate details, list jobs, read chat threads, prepare or send recruiter IM messages, and turn those LPT browser flows into reusable CLI or skill workflows.
+description: "Use when working with Liepin recruiter enterprise site `lpt.liepin.com`: reverse engineer recruiter-side APIs, search resumes, inspect candidate details, list jobs, read chat threads, prepare or send recruiter IM messages, and turn those LPT browser flows into reusable CLI or skill workflows."
 ---
 
 # LPT Recruiter CLI
