@@ -7,6 +7,55 @@ description: Use when working with Liepin recruiter enterprise site `lpt.liepin.
 
 This skill packages recruiter-side Liepin (`lpt.liepin.com`) browser workflows and API findings into reusable scripts and references. Use it when the user wants to search recruiter resumes, inspect candidate detail pages, work with recruiter chat, list or inspect jobs, or continue turning LPT flows into CLI-style tools.
 
+## Dependencies
+
+This skill is not standalone. Another agent can only use it successfully if these prerequisites are available:
+
+- `bb-browser`
+  - required for the real browser tab, page eval, snapshot, and interaction flow
+- `node`
+  - required to run and compose the JavaScript scripts in `scripts/`
+- a Chrome session that `bb-browser` can control
+  - the browser must be discoverable by `bb-browser`
+- an already logged-in `lpt.liepin.com` recruiter session
+  - seeker-side Liepin login is not enough
+
+Optional but useful:
+
+- `gh`
+  - only needed if the user wants to publish or maintain this skill on GitHub
+
+## Before You Start
+
+Always verify the environment first:
+
+```bash
+which bb-browser
+which node
+bb-browser tab
+```
+
+Expected outcome:
+
+- `bb-browser` exists in `PATH`
+- `node` exists in `PATH`
+- `bb-browser tab` can see at least one controllable page target
+
+If `bb-browser` shows `No page target found`, fix the browser connection first. Do not continue with LPT scripts until a real page target exists.
+
+## Authentication Requirement
+
+The operator must already be logged into:
+
+- `https://lpt.liepin.com`
+
+Many recruiter-side APIs will fail or degrade if:
+
+- the browser is not logged in
+- the session is expired
+- the script is running on a non-LPT page
+- the script tries to call a context-sensitive endpoint outside the current page flow
+
 ## When To Use
 
 - The task is on `lpt.liepin.com`, not seeker-side Liepin
